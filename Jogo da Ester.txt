@@ -1,0 +1,248 @@
+Jogo da Ester
+
+Um jogo de aventura fofo, em pixel art, feito pelo Bruno para a Ester. Visão de cima, estilo Pokémon, com céu roxo, flores e uma mensagem especial no final.
+
+Como colocar no iPhone
+
+Copie todo o código da seção Código para um arquivo chamado index.html. Hospede em qualquer lugar gratuito, como Netlify Drop ou GitHub Pages. Abra o endereço no Safari do iPhone, toque em Compartilhar e escolha Adicionar à Tela de Início. Vai abrir em tela cheia, como um app.
+
+Código, parte 1
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ester">
+<title>A Aventura da Ester</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#1b0f2e;overflow:hidden;font-family:'Courier New',monospace;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+canvas{image-rendering:pixelated;width:100%;max-width:480px;aspect-ratio:1/1;background:#000;border:4px solid #d9a6ff;border-radius:12px;box-shadow:0 0 30px #b266ff88}
+#dpad{position:relative;width:180px;height:180px;margin-top:14px}
+.btn{position:absolute;width:60px;height:60px;border-radius:14px;background:#b266ffcc;border:3px solid #fff;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center}
+.btn:active{background:#ff8fd8}
+#up{left:60px;top:0}#down{left:60px;top:120px}#left{left:0;top:60px}#right{left:120px;top:60px}
+#act{position:absolute;right:20px;bottom:40px;width:80px;height:80px;border-radius:50%;background:#ff8fd8cc;border:3px solid #fff;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center}
+#bottom{width:100%;max-width:480px;position:relative;display:flex;justify-content:center}
+#title{position:fixed;inset:0;background:linear-gradient(#2a1450,#7b3fb8,#ffb3e6);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;z-index:10;padding:20px}
+#title h1{font-size:32px;margin:0 0 10px;text-shadow:0 0 12px #ff8fd8}
+#title p{font-size:16px;margin:6px 0}
+#start{margin-top:24px;padding:14px 32px;font-size:20px;border:3px solid #fff;border-radius:14px;background:#ff8fd8;color:#fff;font-family:inherit}
+</style>
+</head>
+<body>
+<div id="title"><h1>♥ A Aventura da Ester ♥</h1><p>um jogo feito com carinho</p><p>pelo Bruno, só pra você</p><button id="start">Começar</button></div>
+<div id="wrap">
+<canvas id="c" width="240" height="240"></canvas>
+<div id="bottom"><div id="dpad"><div class="btn" id="up">▲</div><div class="btn" id="down">▼</div><div class="btn" id="left">◀</div><div class="btn" id="right">▶</div></div><div id="act">A</div></div>
+</div>
+
+Continua na parte 2.
+
+Código, parte 2
+
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const T=16,W=15,H=15;
+const PAL={grass:'#9be58a',grass2:'#88d67a',path:'#f2d9ff',wall:'#7b3fb8',floor:'#ffe0f0',floor2:'#ffd0e8',flower:'#ff8fd8',tree:'#4aa66a',trunk:'#7a4a2a',water:'#8fc7ff',roof:'#b266ff',door:'#5a2a8a',star:'#fff27a'};
+const state={scene:'quarto',px:7,py:7,dir:'down',step:0,msg:null,msgQ:[],flags:{},hearts:0,moving:false,t:0};
+// mapas: 0 chao, 1 parede, 2 flor, 3 arvore, 4 agua, 5 porta, 6 tapete, 7 cama, 8 caminho
+const maps={
+quarto:[
+'111111111111111',
+'177000000000001',
+'177000000000061',
+'100000000000001',
+'100000000060001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'100000000000001',
+'111111115111111'],
+jardim:[
+'333333333333333',
+'322222222222223',
+'320000000000023',
+'320088888880023',
+'320080000080023',
+'320080444080023',
+'300080444080003',
+'300080444080003',
+'300088888880003',
+'300000080000003',
+'322000080000223',
+'322200080002223',
+'300000080000003',
+'300000080000003',
+'333333303333333']
+};
+function tileAt(x,y){const m=maps[state.scene];if(x<0||y<0||x>=W||y>=H)return 1;return +m[y][x];}
+function solid(x,y){const t=tileAt(x,y);return t===1||t===3||t===4||t===7;}
+</script>
+
+Continua na parte 3.
+
+Código, parte 3
+
+Esta parte vai dentro de um segundo bloco script, logo depois do primeiro.
+
+<script>
+// teclas e botoes
+const keys={up:false,down:false,left:false,right:false};
+function bind(id,k){const e=document.getElementById(id);const on=ev=>{ev.preventDefault();keys[k]=true};const off=ev=>{ev.preventDefault();keys[k]=false};e.addEventListener('touchstart',on,{passive:false});e.addEventListener('touchend',off,{passive:false});e.addEventListener('touchcancel',off,{passive:false});e.addEventListener('mousedown',on);e.addEventListener('mouseup',off);e.addEventListener('mouseleave',off);}
+bind('up','up');bind('down','down');bind('left','left');bind('right','right');
+document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')keys.up=true;if(e.key==='ArrowDown')keys.down=true;if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.key===' '||e.key==='Enter')act();});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowUp')keys.up=false;if(e.key==='ArrowDown')keys.down=false;if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;});
+document.getElementById('act').addEventListener('touchstart',e=>{e.preventDefault();act()},{passive:false});
+document.getElementById('act').addEventListener('mousedown',act);
+
+// os tres coracoes escondidos no jardim
+const hearts=[{x:2,y:2,got:false},{x:12,y:6,got:false},{x:6,y:12,got:false}];
+
+// dialogo
+function say(lines){state.msgQ=Array.isArray(lines)?lines.slice():[lines];state.msg=state.msgQ.shift();}
+function act(){
+  if(!started)return;
+  if(state.msg){state.msg=state.msgQ.length?state.msgQ.shift():null;if(!state.msg&&state.afterMsg){const f=state.afterMsg;state.afterMsg=null;f();}return;}
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[state.dir];
+  const fx=state.px+d[0],fy=state.py+d[1];
+  if(state.scene==='quarto'&&tileAt(fx,fy)===7){say(['A cama da Ester. Tao fofa e quentinha.']);return;}
+  if(state.scene==='jardim'){
+    for(const h of hearts){if(!h.got&&Math.abs(h.x-state.px)<=1&&Math.abs(h.y-state.py)<=1){h.got=true;state.hearts++;playChime();
+      if(state.hearts<3)say(['Voce achou um coracao! ('+state.hearts+' de 3)']);
+      else{state.afterMsg=goFinal;say(['Voce achou o terceiro coracao!','Algo magico acontece...']);}
+      return;}}
+    say(['Hmm... aqui nao tem nada. Procura mais perto das flores e das arvores.']);
+  }
+}
+
+// som fofinho sem arquivos externos
+let actx=null;
+function audio(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A();}if(actx.state==='suspended')actx.resume();}
+function note(f,t0,dur,vol,type){const o=actx.createOscillator(),g=actx.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+dur+0.05);}
+function playChime(){if(!actx)return;const t=actx.currentTime;[784,988,1319].forEach((f,i)=>note(f,t+i*0.09,0.3,0.15));}
+let musicOn=false,musicTimer=null;
+const melody=[392,494,587,494,440,523,659,523,392,494,587,784,698,659,587,523];
+function startMusic(){if(musicOn)return;musicOn=true;let i=0;function tick(){if(!musicOn)return;const t=actx.currentTime;note(melody[i%melody.length],t,0.45,0.06);if(i%4===0)note(melody[i%melody.length]/2,t,0.9,0.05,'sine');i++;musicTimer=setTimeout(tick,420);}tick();}
+</script>
+
+Continua na parte 4.
+
+Código, parte 4
+
+Esta parte vai num terceiro bloco script. Depois dela, feche com a tag de fim do body e do html.
+
+<script>
+let started=false;
+// ---------- desenho ----------
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function drawTile(t,x,y){
+  const X=x*T,Y=y*T;
+  if(state.scene==='quarto'){
+    rect(X,Y,T,T,((x+y)%2)?PAL.floor:PAL.floor2);
+    if(t===1)rect(X,Y,T,T,PAL.wall);
+    if(t===5){rect(X,Y,T,T,PAL.door);rect(X+3,Y+3,10,13,'#8a4fc4');rect(X+10,Y+9,2,2,PAL.star);}
+    if(t===6){rect(X,Y,T,T,'#e4b3ff');rect(X+2,Y+2,12,12,'#d088ff');}
+    if(t===7){rect(X,Y,T,T,'#ffffff');rect(X,Y,T,5,'#ff8fd8');rect(X+1,Y+6,T-2,T-7,'#ffc2ea');}
+    return;
+  }
+  rect(X,Y,T,T,((x+y)%2)?PAL.grass:PAL.grass2);
+  if(t===2){rect(X+7,Y+8,2,6,PAL.tree);rect(X+4,Y+4,3,3,PAL.flower);rect(X+9,Y+4,3,3,PAL.flower);rect(X+6,Y+2,4,3,'#fff');rect(X+7,Y+5,2,2,PAL.star);}
+  if(t===3){rect(X+6,Y+9,4,7,PAL.trunk);rect(X+1,Y+1,14,10,PAL.tree);rect(X+3,Y+0,10,3,'#5cc17e');}
+  if(t===4){rect(X,Y,T,T,PAL.water);rect(X+3,Y+5,5,1,'#fff');rect(X+8,Y+10,5,1,'#fff');}
+  if(t===8){rect(X,Y,T,T,PAL.path);rect(X+3,Y+3,2,2,'#e4c3f5');}
+}
+function drawEster(){
+  const X=state.px*T,Y=state.py*T+(state.moving&&state.step%2?-1:0);
+  rect(X+4,Y+14,8,2,'#00000033');
+  // vestido roxo
+  rect(X+4,Y+9,8,6,'#b266ff');rect(X+5,Y+10,6,1,'#d9a6ff');
+  // cabeca
+  rect(X+4,Y+2,8,8,'#ffd9b8');
+  // cabelo castanho
+  rect(X+3,Y+1,10,4,'#5a3520');rect(X+3,Y+4,2,6,'#5a3520');rect(X+11,Y+4,2,6,'#5a3520');
+  // mecha roxa
+  rect(X+10,Y+1,2,9,'#c04dff');rect(X+11,Y+3,1,5,'#e08fff');
+  if(state.dir!=='up'){rect(X+6,Y+6,1,2,'#2a1450');rect(X+9,Y+6,1,2,'#2a1450');rect(X+5,Y+8,1,1,'#ff9fc4');rect(X+10,Y+8,1,1,'#ff9fc4');}
+  else{rect(X+4,Y+2,8,6,'#5a3520');rect(X+10,Y+2,2,7,'#c04dff');}
+}
+function drawHeart(x,y,c){rect(x+1,y,2,1,c);rect(x+4,y,2,1,c);rect(x,y+1,7,2,c);rect(x+1,y+3,5,1,c);rect(x+2,y+4,3,1,c);rect(x+3,y+5,1,1,c);}
+function drawBox(txt){
+  rect(8,170,224,62,'#2a1450');rect(10,172,220,58,'#fff0fa');rect(12,174,216,54,'#fff');
+  ctx.fillStyle='#4a1d7a';ctx.font='10px Courier New';
+  const words=txt.split(' ');let line='',ly=188;
+  for(const w of words){const test=line+w+' ';if(ctx.measureText(test).width>204){ctx.fillText(line,18,ly);line=w+' ';ly+=13;}else line=test;}
+  ctx.fillText(line,18,ly);
+  if(Math.floor(state.t/20)%2===0)drawHeart(214,218,'#ff5fb8');
+}
+function drawHUD(){
+  for(let i=0;i<3;i++)drawHeart(6+i*10,6,i<state.hearts?'#ff5fb8':'#ffffff88');
+}
+// ---------- movimento ----------
+let cool=0;
+function update(){
+  state.t++;
+  if(state.scene==='final'||state.msg)return;
+  if(cool>0){cool--;state.moving=cool>0;return;}
+  let dx=0,dy=0;
+  if(keys.up){dy=-1;state.dir='up'}else if(keys.down){dy=1;state.dir='down'}else if(keys.left){dx=-1;state.dir='left'}else if(keys.right){dx=1;state.dir='right'}
+  if(!dx&&!dy){state.moving=false;return;}
+  const nx=state.px+dx,ny=state.py+dy;
+  if(!solid(nx,ny)){
+    state.px=nx;state.py=ny;state.step++;state.moving=true;cool=7;
+    if(state.scene==='quarto'&&tileAt(nx,ny)===5){state.scene='jardim';state.px=7;state.py=13;state.dir='up';say(['Que dia lindo la fora!','Dizem que tres coracoes estao escondidos neste jardim.','Aperte A perto das flores e arvores pra procurar.']);}
+  }
+}
+// ---------- cena final ----------
+const finalText=['Ester,','voce achou os tres coracoes, mas o melhor de tudo eu ja tinha achado: voce.','Obrigado por deixar meus dias mais leves, mais coloridos e muito mais roxos.','Esse jogo e pequeno, mas o carinho que tem nele e do tamanho do mundo.','Com amor, Bruno.'];
+let finalIdx=0,finalTimer=0;
+function goFinal(){state.scene='final';finalIdx=0;finalTimer=0;}
+function drawFinal(){
+  const g=ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2a1450');g.addColorStop(1,'#ff9fe0');ctx.fillStyle=g;ctx.fillRect(0,0,240,240);
+  for(let i=0;i<30;i++){const sx=(i*53)%240,sy=(i*97+state.t*0.3)%240;rect(sx,sy,2,2,i%2?'#fff27a':'#ffffff');}
+  // espaco da foto: troque FOTO_URL por uma imagem sua
+  rect(70,18,100,80,'#fff');rect(73,21,94,74,'#e4b3ff');
+  if(photoLoaded)ctx.drawImage(photo,73,21,94,74);else{ctx.fillStyle='#7b3fb8';ctx.font='9px Courier New';ctx.fillText('foto de voces',92,56);ctx.fillText('dois aqui',100,68);}
+  drawHeart(66,14,'#ff5fb8');drawHeart(168,14,'#ff5fb8');
+  ctx.fillStyle='#fff';ctx.font='10px Courier New';
+  const y0=116;finalTimer++;if(finalTimer%90===0&&finalIdx<finalText.length-1)finalIdx++;
+  for(let i=0;i<=finalIdx;i++){const words=finalText[i].split(' ');let line='',ly=y0+i*0;}
+  // mostra a linha atual quebrada
+  let ly=y0;
+  for(let i=0;i<=finalIdx;i++){
+    const words=finalText[i].split(' ');let line='';
+    for(const w of words){const test=line+w+' ';if(ctx.measureText(test).width>216){ctx.fillText(line,12,ly);line=w+' ';ly+=12;}else line=test;}
+    ctx.fillText(line,12,ly);ly+=15;
+  }
+}
+const FOTO_URL='';
+const photo=new Image();let photoLoaded=false;
+if(FOTO_URL){photo.onload=()=>photoLoaded=true;photo.src=FOTO_URL;}
+// ---------- loop ----------
+function draw(){
+  ctx.clearRect(0,0,240,240);
+  if(state.scene==='final'){drawFinal();return;}
+  const m=maps[state.scene];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawTile(+m[y][x],x,y);
+  if(state.scene==='jardim'){for(const h of hearts){if(!h.got&&state.t%60<6)rect(h.x*T+7,h.y*T+7,2,2,'#fff27a');}}
+  drawEster();drawHUD();
+  if(state.msg)drawBox(state.msg);
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+document.getElementById('start').addEventListener('click',()=>{
+  audio();startMusic();started=true;document.getElementById('title').style.display='none';
+  say(['Bom dia, Ester! Hoje e um dia especial.','Use as setinhas pra andar e o botao A pra falar e procurar.','Sai de casa pela porta la embaixo.']);
+});
+loop();
+</script>
+</body>
+</html>
